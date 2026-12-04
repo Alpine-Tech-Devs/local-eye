@@ -13,6 +13,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 1,
     },
+    {
+      url: new URL("/about", siteUrl).toString(),
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
     ...events.map((event) => ({
       url: new URL(`/events/${event.id}`, siteUrl).toString(),
       lastModified: event.updated_at,
