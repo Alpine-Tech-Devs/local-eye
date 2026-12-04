@@ -4,6 +4,22 @@ export const EVENT_SUGGESTION_HREF =
   "mailto:contactus@alpinetechdevs.com?subject=Event%20suggestion";
 export const APP_FEEDBACK_HREF =
   "mailto:contactus@alpinetechdevs.com?subject=App%20feedback";
+export const SPONSOR_INQUIRY_HREF = `mailto:${CONTACT_EMAIL}?${new URLSearchParams(
+  {
+    subject: "Community sponsor inquiry",
+    body: [
+      "Hi! I'd like to learn more about becoming a community sponsor.",
+      "",
+      "Business name:",
+      "Website:",
+      "Town:",
+      "Contact name:",
+      "",
+    ].join("\n"),
+  },
+)
+  .toString()
+  .replace(/\+/g, "%20")}`;
 
 interface ContactActionsProps {
   className?: string;
