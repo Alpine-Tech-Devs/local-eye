@@ -4,6 +4,7 @@ import {
   APP_FEEDBACK_HREF,
   CONTACT_EMAIL,
   EVENT_SUGGESTION_HREF,
+  SPONSOR_INQUIRY_HREF,
 } from "./ContactActions";
 
 describe("contact links", () => {
@@ -18,5 +19,15 @@ describe("contact links", () => {
     expect(APP_FEEDBACK_HREF).toBe(
       "mailto:contactus@alpinetechdevs.com?subject=App%20feedback",
     );
+  });
+
+  it("pre-fills the sponsor inquiry subject and body without plus-encoded spaces", () => {
+    const url = new URL(SPONSOR_INQUIRY_HREF);
+    expect(url.protocol).toBe("mailto:");
+    expect(url.pathname).toBe(CONTACT_EMAIL);
+    expect(SPONSOR_INQUIRY_HREF).not.toContain("+");
+    expect(url.searchParams.get("subject")).toBe("Community sponsor inquiry");
+    expect(url.searchParams.get("body")).toContain("Business name:");
+    expect(url.searchParams.get("body")).toContain("Website:");
   });
 });

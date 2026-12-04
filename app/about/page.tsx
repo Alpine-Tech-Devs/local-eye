@@ -48,6 +48,16 @@ export default function AboutPage() {
           <p className="mt-8 text-lg font-semibold tracking-tight text-slate-950 sm:text-xl">
             Less time planning. More time together.
           </p>
+          <p className="mt-10 border-t border-orange-100 pt-6 text-sm leading-6 text-slate-500">
+            Are you a local business?{" "}
+            <Link
+              className="font-medium text-orange-700 underline decoration-orange-200 underline-offset-4 hover:text-orange-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+              href="/sponsors"
+            >
+              Learn about becoming a community sponsor
+            </Link>
+            .
+          </p>
         </section>
       </main>
     </div>
