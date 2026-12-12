@@ -148,6 +148,110 @@ export type Database = {
           },
         ]
       }
+      ingestion_runs: {
+        Row: {
+          detected_kind: string | null
+          error: string | null
+          events_new: number
+          events_updated: number
+          finished_at: string | null
+          id: string
+          series_new: number
+          series_updated: number
+          source_id: string
+          started_at: string
+          status: string
+          warnings: Json
+        }
+        Insert: {
+          detected_kind?: string | null
+          error?: string | null
+          events_new?: number
+          events_updated?: number
+          finished_at?: string | null
+          id?: string
+          series_new?: number
+          series_updated?: number
+          source_id: string
+          started_at?: string
+          status?: string
+          warnings?: Json
+        }
+        Update: {
+          detected_kind?: string | null
+          error?: string | null
+          events_new?: number
+          events_updated?: number
+          finished_at?: string | null
+          id?: string
+          series_new?: number
+          series_updated?: number
+          source_id?: string
+          started_at?: string
+          status?: string
+          warnings?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ingestion_runs_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "ingestion_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ingestion_sources: {
+        Row: {
+          created_at: string
+          defaults: Json
+          enabled: boolean
+          id: string
+          kind: string
+          last_content_hash: string | null
+          last_error: string | null
+          last_fetched_at: string | null
+          last_status: string | null
+          name: string
+          notes: string | null
+          title_filters: string[] | null
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          defaults?: Json
+          enabled?: boolean
+          id: string
+          kind?: string
+          last_content_hash?: string | null
+          last_error?: string | null
+          last_fetched_at?: string | null
+          last_status?: string | null
+          name: string
+          notes?: string | null
+          title_filters?: string[] | null
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          defaults?: Json
+          enabled?: boolean
+          id?: string
+          kind?: string
+          last_content_hash?: string | null
+          last_error?: string | null
+          last_fetched_at?: string | null
+          last_status?: string | null
+          name?: string
+          notes?: string | null
+          title_filters?: string[] | null
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
       recurring_event_exceptions: {
         Row: {
           created_at: string
@@ -231,6 +335,7 @@ export type Database = {
           recurrence_frequency: "weekly" | "monthly"
           registration_required: boolean
           registration_url: string | null
+          review_status: string
           source_id: string | null
           external_id: string | null
           source_name: string
@@ -267,6 +372,7 @@ export type Database = {
           recurrence_frequency: "weekly" | "monthly"
           registration_required?: boolean
           registration_url?: string | null
+          review_status?: string
           source_id?: string | null
           external_id?: string | null
           source_name: string
@@ -303,6 +409,7 @@ export type Database = {
           recurrence_frequency?: "weekly" | "monthly"
           registration_required?: boolean
           registration_url?: string | null
+          review_status?: string
           source_id?: string | null
           external_id?: string | null
           source_name?: string
