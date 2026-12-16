@@ -20,6 +20,14 @@ Nothing below runs until all five are done. Order matters.
 4. **Merge to `main`.** GitHub only runs scheduled workflows from the default branch.
 5. **Trigger once by hand** (*Actions → Scout event sources → Run workflow*) and confirm a `scout-review` issue appears with the first batch to approve.
 
+### Optional: copy one reviewed local library instead of seeding it in step 2
+
+With local Supabase running, run `pnpm promote:data south-berwick-library` (or another exact `ingestion_sources.id`). This reads the local Docker database only and prints the path to a private, git-ignored SQL file in `backups/`. Do not commit or share the export.
+
+1. Confirm the destination project, migrations and backup. Before running Scout, paste the **entire** file into its Supabase SQL Editor and run it. The final `ROLLBACK;` makes this a preview.
+2. Check `insert` vs `keep production`. `local_value` shows the local enabled flag, review decision, event status or exception date. Existing source IDs, series/events with matching `(source_id, external_id)` in their respective tables, and exceptions on the same series/date are never updated. New exceptions can attach to existing series. Different source IDs (including legacy `south-berwick-public-library`) are not deduplicated. Check for overlapping listings before proceeding.
+3. To apply, change only the last `ROLLBACK;` to `COMMIT;` and rerun the entire script. A new enabled source is eligible for the next Scout run. Published one-time events go live immediately. Generated occurrences, analytics and scan history are excluded. Wait for the nightly generator or run `select public.generate_recurring_event_occurrences(365);` (all libraries).
+
 ### 0.1a How data gets picked up over time (the nightly loop)
 
 Once set up, this is the cycle every night. The only human step is #3.

@@ -14,6 +14,7 @@
     "ingest:south-berwick": "tsx scripts/ingest-south-berwick-library.ts",
     "ingest:rice-library": "tsx scripts/ingest-rice-public-library.ts",
     "scout": "tsx scripts/scout.ts",
+    "promote:data": "tsx scripts/promote-data.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
