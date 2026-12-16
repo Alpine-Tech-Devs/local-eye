@@ -10,9 +10,10 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:db": "supabase db query --local --file supabase/tests/recurring_events.sql && supabase db query --local --file supabase/tests/south_berwick_ics.sql",
+    "test:db": "supabase db query --local --file supabase/tests/recurring_events.sql && supabase db query --local --file supabase/tests/south_berwick_ics.sql && supabase db query --local --file supabase/tests/scout_review_gate.sql",
     "ingest:south-berwick": "tsx scripts/ingest-south-berwick-library.ts",
     "ingest:rice-library": "tsx scripts/ingest-rice-public-library.ts",
+    "scout": "tsx scripts/scout.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

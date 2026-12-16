@@ -1,0 +1,1 @@
+select public.generate_recurring_event_occurrences(365);

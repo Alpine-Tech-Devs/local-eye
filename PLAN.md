@@ -49,6 +49,8 @@ Both importers use source-specific identities and upsert existing series rather 
 
 ## Phase 3 — Dynamic Event Ingestion
 
+**Status:** First cut implemented as the nightly "scout" (`pnpm scout`, `.github/workflows/scout.yml`): URL-driven sources in `ingestion_sources`, generic ICS/JSON-LD parsing, robots.txt-respecting fetches, everything landing as `pending_review` with a GitHub issue report. See [INGESTION.md](INGESTION.md) §0 for setup and the review workflow.
+
 **Goal:** Populate and refresh the MVP catalog using a small set of reliable, real Seacoast sources rather than hand-authored records.
 
 1. Select 3–5 structured sources such as iCal feeds, RSS feeds, or APIs from libraries, museums, and recreation departments.

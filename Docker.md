@@ -63,8 +63,24 @@ by `supabase status` rather than assuming a key or URL.
 
 ## 4. Apply migrations locally
 
-To create or reset the local database from the migrations in
-`supabase/migrations/`, run:
+There are two ways to bring the local database up to date with
+`supabase/migrations/`. Pick based on whether you want to keep local data.
+
+**Keep existing local data (apply only new migrations):**
+
+```bash
+supabase migration list --local   # shows which migrations are not yet applied
+supabase migration up --local
+```
+
+This leaves every existing row in place and does **not** run seed scripts. To
+load `supabase/seed.sql` by hand afterwards:
+
+```bash
+supabase db query --local --file supabase/seed.sql
+```
+
+**Start over from scratch:**
 
 ```bash
 supabase db reset
@@ -72,7 +88,95 @@ supabase db reset
 
 **This resets the local Supabase database and removes its existing local data**
 before applying migrations and any configured seed scripts. It does not reset
-the linked cloud database.
+the linked cloud database. Take a backup first (next section) if any local rows
+matter to you.
+
+## 4a. Back up and restore local data
+
+Local Supabase data lives only in a Docker volume on your machine. It survives
+`supabase stop` / `supabase start`, but is lost on `supabase db reset`,
+`supabase stop --no-backup`, or if the Docker volume is removed. Dump it before
+any of those.
+
+**Back up (data only):**
+
+```bash
+mkdir -p backups
+supabase db dump --local --data-only -f "backups/local-data-$(date +%Y%m%d-%H%M%S).sql"
+```
+
+`backups/` is gitignored, so dumps never end up in a commit. A dump is a plain
+SQL file with one multi-row `INSERT` per table. Sanity-check it and compare
+against the live database:
+
+```bash
+grep -o 'INSERT INTO "public"."[a-z_]*"' backups/<file>.sql | sort | uniq -c
+supabase db query --local "select 'events', count(*) from public.events
+  union all select 'series', count(*) from public.recurring_event_series
+  union all select 'exceptions', count(*) from public.recurring_event_exceptions
+  union all select 'analytics', count(*) from public.analytics_events"
+```
+
+To include the schema as well (useful before experimenting with a migration you
+might roll back), drop `--data-only`:
+
+```bash
+supabase db dump --local -f "backups/local-full-$(date +%Y%m%d-%H%M%S).sql"
+```
+
+**Restore a data-only dump**
+
+`supabase db query` only runs a single statement, so it cannot load a dump. Use
+the `psql` that ships inside the local Postgres container instead — nothing to
+install. The container is named `supabase_db_<project-dir>`
+(`supabase_db_local-eye` here; confirm with `docker ps`).
+
+1. Make sure the stack is running and the schema exists (`supabase migration up
+   --local`, or `supabase db reset` for an empty database).
+2. The target tables must be empty, otherwise you get duplicate-key errors. On a
+   fresh `db reset` they are. To restore over existing data, truncate first:
+
+   ```bash
+   docker exec -i supabase_db_local-eye psql -U postgres -d postgres -c \
+     "truncate public.events, public.recurring_event_series,
+      public.recurring_event_exceptions,
+      public.rice_public_library_occurrence_source_links,
+      public.analytics_events cascade;"
+   ```
+
+3. Load the dump:
+
+   ```bash
+   docker exec -i supabase_db_local-eye psql -U postgres -d postgres \
+     -v ON_ERROR_STOP=1 < backups/local-data-YYYYMMDD-HHMMSS.sql
+   ```
+
+4. Re-run the row-count query above and compare with the counts in the backup
+   log.
+
+To rehearse a restore without changing anything, wrap it in a transaction that
+rolls back:
+
+```bash
+{ echo "begin;"; cat backups/local-data-YYYYMMDD-HHMMSS.sql; \
+  echo "select count(*) from public.events;"; echo "rollback;"; } \
+  | docker exec -i supabase_db_local-eye psql -U postgres -d postgres
+```
+
+If you prefer a host `psql` (`brew install libpq`), the connection string is the
+`DB_URL` from `supabase status`:
+`postgresql://postgres:postgres@127.0.0.1:54322/postgres`.
+
+**Restore a full dump** (schema + data) only into a fresh database: run
+`supabase db reset`, then the same `docker exec … psql` command without
+`-v ON_ERROR_STOP=1`, since recreating objects the migrations already created
+produces harmless "already exists" errors.
+
+**Backup log**
+
+| Date | File | Contents | Taken before |
+|---|---|---|---|
+| 2026-12-11 | `backups/local-data-20261211-133338.sql` | 63 events, 15 series, 14 exceptions, 11 analytics rows | applying `20261204020000_create_ingestion_sources.sql` |
 
 ## 5. Point the app at local Supabase
 
@@ -103,7 +207,8 @@ supabase stop
 
 This stops the local services without removing the project's local database
 volume. To remove local Supabase data too, use the CLI's `--no-backup` option
-only when you intentionally want to discard it:
+only when you intentionally want to discard it (take a dump first — see
+section 4a):
 
 ```bash
 supabase stop --no-backup
@@ -123,3 +228,9 @@ supabase stop --no-backup
 - **Port conflicts:** Check `supabase/config.toml` for the configured local
   ports, stop any conflicting services, or change the Supabase port settings
   before starting the stack again.
+- **`cannot insert multiple commands into a prepared statement`:** You passed
+  a multi-statement file to `supabase db query`. It only runs one statement;
+  use the `docker exec … psql` approach from section 4a for dumps and scripts.
+- **`duplicate key value violates unique constraint` during a restore:** The
+  target tables are not empty. Truncate them first or restore into a freshly
+  reset database (section 4a).

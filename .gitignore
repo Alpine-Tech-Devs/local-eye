@@ -15,6 +15,7 @@
 /coverage
 /test-results/
 /playwright-report/
+/scout-report.md
 
 # next.js
 /.next/
@@ -44,3 +45,5 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+# local db dumps
+/backups/
