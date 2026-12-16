@@ -15,7 +15,7 @@ Companion to [PLAN.md](./PLAN.md) and [PRODUCT.md](./PRODUCT.md). This document 
 Nothing below runs until all five are done. Order matters.
 
 1. **Apply the migration** `supabase/migrations/20261204020000_create_ingestion_sources.sql` to production: `supabase db push --linked`. It creates `ingestion_sources`, `ingestion_runs`, and adds `review_status` to `recurring_event_series` (existing series default to `approved`, so nothing changes for them). Locally, use `supabase migration up --local` to keep existing data, and back up first per [Docker.md §4a](./Docker.md#4a-back-up-and-restore-local-data) if you intend to `db reset`.
-2. **Insert the source rows in production.** Seeds (`supabase/seed.sql`) only run locally; copy the South Berwick `insert` from that file into the production SQL editor.
+2. **Insert the source rows in production.** Seeds (`supabase/seed.sql`) only run locally; paste the whole `insert` from that file (South Berwick + Dover) into the production SQL editor. Approve the first batch before deploying the UI change that enables Dover in the town picker, so the town never appears empty.
 3. **Add Actions secrets.** GitHub repo → Settings → Secrets and variables → Actions: `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` with the **production** values.
 4. **Merge to `main`.** GitHub only runs scheduled workflows from the default branch.
 5. **Trigger once by hand** (*Actions → Scout event sources → Run workflow*) and confirm a `scout-review` issue appears with the first batch to approve.
@@ -102,12 +102,28 @@ What the scout does with each URL, in order:
 4. **It's an HTML page with schema.org `Event` JSON-LD** → one-time events are extracted (name, start/end, venue, price, registration link, image).
 5. **Otherwise** → a hash of the page text is stored; the next time the text changes the source is flagged **"page changed — go look"**.
 
-### 0.2a The two libraries already in the catalog
+### 0.2a Library-by-library status
 
-| Library | Status | How it gets in |
-|---|---|---|
-| **South Berwick Public Library** | ✅ Live via the scout | `supabase/seed.sql` adds it locally; add the same row in production. The Revize adapter reads the calendar's JSON feed nightly — no more downloading `south-berwick-full-calendar.ics`. First local run found 8 active series (Pre-K Storytime, Littles' Storytime, LEGO Club, CRAFTernoon, Kids Club!, Creator Studio, Homeschool Connections, Knitting Group) and 25 one-time events; the storytime rows matched the old importer's series exactly. Adult programs (Tea and Books, book clubs, Friends meetings) appear too — set them to `rejected` once and they stay out. |
-| **Rice Public Library (Kittery)** | ⏸ Still manual (`pnpm ingest:rice-library`) | `ricepl.librarycalendar.com/robots.txt` disallows all non-search-engine bots, so the scout refuses it (see §0.4). Fix: ask the library for an iCal subscription URL and add it as `kind = 'ics'`. |
+Checked on 2026-12-11 by probing each site the way the scout does (robots.txt, platform, feed links).
+
+| Library | Platform | robots.txt | Automatable? | How |
+|---|---|---|---|---|
+| **South Berwick, ME** | Revize CMS | allows | ✅ **Live** | In `seed.sql`. Revize adapter reads the JSON feed behind `southberwickmaine.org/library/calendar.php`. First run: 8 active series incl. Pre-K and Littles' Storytime, 25 one-time events; storytime rows matched the old importer exactly. |
+| **Dover, NH** | Assabet Interactive | allows (only `/admin/`) | ✅ **Live** | In `seed.sql`; Dover is enabled in the town picker (`lib/geo/towns.ts`). First local run: 16 kids' events pending. Public ICS at `dovernh.assabetinteractive.com/calendar/upcoming-events.ics` (55 events, ~30-day window, per-event detail URLs, ages in descriptions). Storytimes are published as dated events rather than `RRULE`s, so each week's sessions arrive as new one-time items — with the kids `title_filters` that's roughly 5–10 items a week to approve. Good first candidate for a per-source `auto_approve` flag. |
+| **Portsmouth, NH** | LibraryCalendar (Library Market) at `portsmouthpl.librarycalendar.com` | **`Disallow: /`** for all but search engines | 🚫 Blocked | Same situation as Kittery — see below. The city page `portsmouthnh.gov/library` only links out to it. |
+| **York, ME** | LibraryCalendar at `yorkpl.librarycalendar.com` (main WordPress site has no event data of its own) | **`Disallow: /`** | 🚫 Blocked | Same as Kittery. |
+| **Kittery, ME (Rice)** | LibraryCalendar at `ricepl.librarycalendar.com` | **`Disallow: /`** | 🚫 Blocked | Manual `pnpm ingest:rice-library` for now; see "Keeping Kittery current". |
+| **Ogunquit, ME** | WordPress, programs as static pages/PDFs; Story Hour is summer-only ("check back in the spring") | allows | ⚠️ Change-detect only | Add `https://ogunquitlibrary.com/story-hour/` as a source; the scout will flag it when the page text changes (e.g. the 2027 schedule is posted) and you enter the series by hand. Too small to justify more. |
+
+**Keeping Kittery (and Portsmouth, York) current.** All three run Library Market's LibraryCalendar, whose robots.txt disallows every non-search-engine bot, so the scout refuses them and the per-date scraping in `pnpm ingest:rice-library` is also outside what their robots.txt permits. Options, best first:
+
+1. **Ask for a calendar subscription URL.** Library Market calendars can expose an iCal subscription feed (the same thing patrons use to add the library calendar to Google/Apple Calendar). One email to the children's librarian covers it; a subscription URL is meant to be polled, so it is added as `kind = 'ics'` and the scout handles it nightly like any other feed. Suggested wording:
+
+   > Hi — I run Little Plans Around Here, a free listing of kids' and family events on the Seacoast. I'd love to include [Library]'s children's programs automatically so parents always see your current storytimes. Does your LibraryCalendar offer an iCal/ICS subscription link for the children's calendar (or the full calendar)? We'd poll it once a night and always link back to your event pages. If that's not available, would you be open to allowing our crawler (User-Agent `LocalEye-scout`) in your robots.txt for the `/events` pages? Thanks!
+
+   Same email works for Portsmouth and York; three libraries, one template.
+2. **Until then, the manual path.** `pnpm ingest:rice-library` reads the two committed `.ics` exports in `data/ingestion/rice-public-library/`, which only cover the current session (UNTIL dates ~6 months out). To refresh: download the Tuesday and Friday Story Time exports again from the library's event pages, replace the files, update `RICE_PUBLIC_LIBRARY_CANCELLATIONS` in `lib/ingestion/rice-public-library-links.ts` for any holiday skips, run the script. Expect to do this each time the library starts a new session (roughly January, June, September). Note the script's per-date fragment fetching should be considered legacy given the robots.txt finding.
+3. **Do not** work around the block (fake user agents, proxies). The scout is built to refuse, and the project depends on libraries trusting it.
 
 Once a South Berwick source row is approved in production, retire the old path: the `sync_south_berwick_littles_storytime` series (`source_id = 'south-berwick-public-library'`) are already `is_active = false`; `pnpm ingest:south-berwick` can be removed in a follow-up.
 

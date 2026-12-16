@@ -1,1 +1,2 @@
-select public.generate_recurring_event_occurrences(365);
+update public.events set status = 'published'
+where source_id = 'dover-public-library' and status = 'pending_review';

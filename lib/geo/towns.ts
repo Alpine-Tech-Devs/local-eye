@@ -38,7 +38,7 @@ export const TOWNS = [
     state: "NH",
     lat: 43.1979,
     lng: -70.8737,
-    isAvailable: false,
+    isAvailable: true,
   },
   {
     slug: "york",

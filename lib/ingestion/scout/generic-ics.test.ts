@@ -105,6 +105,7 @@ describe("parseGenericIcs", () => {
     });
     expect(eventsById.has("already-happened@fixture")).toBe(false);
     expect(eventsById.has("far-future@fixture")).toBe(false);
+    expect(eventsById.has("cancelled-in-title@fixture")).toBe(false);
   });
 
   it("spans all-day events from local midnight to the exclusive DTEND", () => {

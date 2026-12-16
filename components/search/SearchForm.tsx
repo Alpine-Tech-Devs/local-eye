@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import type { FormEvent } from "react";
 
+import { LibraryFocusNote } from "@/components/LibraryFocusNote";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SavedLink } from "@/components/SavedLink";
@@ -237,6 +238,7 @@ export function SearchForm({ initialFilters, hasUrlFilters }: SearchFormProps) {
               Find family-friendly things to do around here. Answer 3 quick
               questions and we&apos;ll do the rest.
             </p>
+            <LibraryFocusNote className="mt-5" />
             <Button className="mt-8" onClick={() => setStep(1)} type="button">
               Let&apos;s go
               <ArrowRight aria-hidden="true" className="size-4" />

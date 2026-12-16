@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { EventCard } from "@/components/events/EventCard";
 import { AtHomeCallout } from "@/components/AtHomeCallout";
+import { LibraryFocusNote } from "@/components/LibraryFocusNote";
 import { ContactActions } from "@/components/ContactActions";
 import { InfiniteEventResults } from "@/components/events/InfiniteEventResults";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -128,6 +129,7 @@ async function ResultsContent({ searchParams }: ResultsPageProps) {
           <p className="mt-2 text-sm leading-6 text-slate-600">
             {getSearchSummary(filters)}
           </p>
+          <LibraryFocusNote className="mt-4" />
         </div>
 
         <div className="space-y-8">

@@ -265,7 +265,7 @@ export function parseGenericIcs(
 
     const cancelled =
       String(component.getFirstPropertyValue("status") ?? "").toUpperCase() ===
-      "CANCELLED";
+        "CANCELLED" || /^\W*cancel+ed\b/i.test(title);
     const description = normalizeDescription(
       typeof event.description === "string" ? event.description : null,
     );
